@@ -68,6 +68,7 @@ input[type=text]{width:100%;min-height:44px;font-size:16px;padding:0 12px;border
     <div class="plotcol">
       <div class="card">
         <div class="fig" id="fig"><svg id="plot" role="img" aria-label="τ8 triangle plot"></svg></div>
+        <p class="hint" style="margin:8px 0 0">Drag a label on the plot to move it. Double-click a label to put it back.</p>
         <div class="row"><button id="copyimg">Copy plot image</button><span class="status" id="ist" style="margin:0"></span></div>
         <div id="imgbox" hidden style="margin-top:12px"><p class="hint" style="margin:0 0 8px">Your browser blocked copying images directly. Right-click (or long-press) the image below and choose “Copy image” or “Save image”.</p><img id="imgout" alt="τ8 plot image" style="width:100%;border:1px solid var(--line);border-radius:8px;background:#fff"><div class="row"><button id="imgclose">Close</button></div></div>
       </div>
@@ -158,10 +159,16 @@ function draw(){
     g+=L(lerp(V[0],V[2],t),lerp(V[1],V[2],t))+L(lerp(V[0],V[1],t),lerp(V[0],V[2],t))+L(lerp(V[1],V[0],t),lerp(V[1],V[2],t));}
   g+=`<polygon points="${V.map(v=>X(v[0])+','+Y(v[1])).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="1.6"/>`;
   g+=V.map((v,i)=>`<circle cx="${X(v[0])}" cy="${Y(v[1])}" r="4.5" fill="var(--ink)"/><text x="${X(v[0])+(i==0?-8:i==1?8:0)}" y="${Y(v[1])+(i==2?-12:20)}" text-anchor="${i==0?'end':i==1?'start':'middle'}" font-size="15" font-weight="600" fill="var(--ink)" font-family="Geist,sans-serif">${v[2]}</text>`).join('');
-  const mark=(p,lab,live)=>`<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="${live?7:6}" fill="${live?'none':col(p)}" stroke="${live?'var(--acc)':col(p)}" stroke-width="${live?2.5:1.5}"/>`+(W<420&&!live?'':`<text x="${X(p.x)+11}" y="${Y(p.y)+4}" font-size="13" fill="var(--ink)" font-family="Geist,sans-serif">${esc(lab)}</text>`);
-  g+=pts.map(p=>mark(p,p.label,false)).join('');
+  const mark=(p,lab,live,i)=>{const cx=X(p.x),cy=Y(p.y),dx=live?11:(p.dx??11),dy=live?4:(p.dy??4);
+    return (live?'':`<line data-f="${i}" x1="${cx}" y1="${cy}" x2="${cx}" y2="${cy}" stroke="${col(p)}" stroke-width="1"/>`)+`<circle cx="${cx}" cy="${cy}" r="${live?7:6}" fill="${live?'none':col(p)}" stroke="${live?'var(--acc)':col(p)}" stroke-width="${live?2.5:1.5}"/>`+(W<420&&!live?'':`<text x="${cx+dx}" y="${cy+dy}" font-size="13" fill="var(--ink)" font-family="Geist,sans-serif"${live?'':` data-i="${i}" style="cursor:move;touch-action:none;user-select:none"`}>${esc(lab)}</text>`)};
+  g+=pts.map((p,i)=>mark(p,p.label,false,i)).join('');
   if(cur)g+=mark(cur,($('lab').value.trim()||'current')+' (not added)',true);
   s.setAttribute('viewBox',`0 0 ${W} ${H}`);s.innerHTML=g;
+  s.querySelectorAll('line[data-f]').forEach(l=>{const t=s.querySelector(`text[data-i="${l.dataset.f}"]`);if(!t){l.remove();return}
+    const b=t.getBBox(),mx=b.x+b.width/2,my=b.y+b.height/2,px=+l.getAttribute('x1'),py=+l.getAttribute('y1'),vx=px-mx,vy=py-my;
+    const k=Math.min((b.width/2+3)/Math.abs(vx||1e-9),(b.height/2+2)/Math.abs(vy||1e-9));
+    if(k>=1||Math.hypot(vx,vy)*(1-k)<10){l.remove();return}
+    l.setAttribute('x2',mx+vx*k);l.setAttribute('y2',my+vy*k)});
 }
 
 function table(){
@@ -200,6 +207,12 @@ $('copyimg').addEventListener('click',async()=>{
   catch(e){try{const b=await p;const u=URL.createObjectURL(b);$('imgout').src=u;$('imgbox').hidden=false;$('ist').textContent=''}catch(e2){$('ist').textContent='Could not make the image in this browser.'}}
 });
 $('imgclose').addEventListener('click',()=>{$('imgbox').hidden=true});
+let drag=null;const sv0=$('plot');
+sv0.addEventListener('pointerdown',e=>{const t=e.target.closest('[data-i]');if(!t)return;const i=+t.dataset.i;if(!pts[i])return;
+  drag={i,sx:e.clientX,sy:e.clientY,dx0:pts[i].dx??11,dy0:pts[i].dy??4};sv0.setPointerCapture(e.pointerId);e.preventDefault()});
+sv0.addEventListener('pointermove',e=>{if(!drag)return;const p=pts[drag.i];p.dx=drag.dx0+e.clientX-drag.sx;p.dy=drag.dy0+e.clientY-drag.sy;draw()});
+const endDrag=()=>{if(drag){drag=null;save()}};sv0.addEventListener('pointerup',endDrag);sv0.addEventListener('pointercancel',endDrag);
+sv0.addEventListener('dblclick',e=>{const t=e.target.closest('[data-i]');if(!t)return;const p=pts[+t.dataset.i];if(!p)return;delete p.dx;delete p.dy;save();draw()});
 const ro=new ResizeObserver(draw);ro.observe($('plot'));
 table();parse();
 }
