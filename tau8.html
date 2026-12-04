@@ -97,19 +97,11 @@ td button{min-height:36px;padding:0 10px;font-size:14px}
 </section>
 
 <style>
-details{max-width:78ch}summary{cursor:pointer;font-weight:500;min-height:44px;display:flex;align-items:center}
-details p,details li{color:var(--mute);font-size:15px}
+.cite p{margin:0;font-size:16px}.cite a{color:var(--ink);text-decoration-color:var(--acc);text-underline-offset:3px;overflow-wrap:anywhere}
 </style>
-<section class="band" style="padding-top:0">
-  <details>
-    <summary>How τ<sub>8</sub> is calculated</summary>
-    <ol>
-      <li>The 28 angles are sorted largest to smallest and compared rank by rank with each reference set. Similarity to a reference = 1 − Σ (angle − ref)² / ref².</li>
-      <li>This gives a point in 3D (one score per reference). The three ideal shapes give three points that define a plane; the structure is projected onto that plane.</li>
-      <li>The plane is rotated flat and scaled so SAP sits at (0, 0), TDD at (1, 0) and BTP at (0.752, 0.984). The projected point is τ<sub>8</sub> = (x, y).</li>
-    </ol>
-    <p>Same method and reference angles as the Tau8-v4 workbook, so results match it. Two cautions: the scores are quadratic, so a 50/50 blend of two shapes lands near, not exactly on, the midpoint between them; and random distortion of any shape drifts its point toward the middle of the triangle, so a point near the centre can mean a mixed geometry or a distorted one.</p>
-  </details>
+<section class="band cite" style="padding-top:0">
+  <h2>Cite</h2>
+  <p>If you use τ<sub>8</sub> in your work, please cite: <a href="https://chemrxiv.org/doi/abs/10.26434/chemrxiv.15009510/v1">https://chemrxiv.org/doi/abs/10.26434/chemrxiv.15009510/v1</a></p>
 </section>
 
 <script>
