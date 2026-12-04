@@ -81,7 +81,8 @@ table{width:100%;border-collapse:collapse;font-size:15px}
 th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}
 th{font-weight:600;color:var(--ink);font-size:16px;border-bottom:2px solid var(--ink)}
 td.n{text-align:left;font-family:"Geist Mono",monospace;white-space:nowrap}
-.cp{width:36px;height:36px;padding:2px;border:1px solid var(--line);border-radius:8px;background:var(--bg);cursor:pointer;margin-right:10px;vertical-align:middle}
+.lr{display:flex;align-items:center;gap:10px}.lbl{flex:1 1 auto;width:auto;min-width:8em;min-height:38px;font-size:16px;padding:0 8px;border:1px solid transparent;border-radius:6px;background:transparent;vertical-align:middle}.lbl:hover{border-color:var(--line)}.lbl:focus{border-color:var(--acc);background:var(--bg)}
+.cp{width:36px;height:36px;padding:2px;border:1px solid var(--line);border-radius:8px;background:var(--bg);cursor:pointer;flex:none}
 td button{min-height:36px;padding:0 10px;font-size:14px}
 .empty{color:var(--mute);padding:16px 0}
 </style>
@@ -91,7 +92,7 @@ td button{min-height:36px;padding:0 10px;font-size:14px}
       <h2 style="margin:0">Plotted structures</h2>
       <div class="row" style="margin:0"><button id="copy">Copy as CSV</button><button id="copysvg">Copy plot SVG</button><button id="wipe">Remove all</button></div>
     </div>
-    <div class="scroll"><table class="stack"><thead><tr><th>Label</th><th>τ<sub>8</sub></th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
+    <div class="scroll"><table class="stack"><thead><tr><th>Label <span style="font-weight:400;color:var(--mute);font-size:13px">(click to recolor or rename)</span></th><th>τ<sub>8</sub></th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
     <div class="status" id="cst"></div>
   </div>
 </section>
@@ -165,7 +166,7 @@ function draw(){
 }
 
 function table(){
-  $('tb').innerHTML=pts.length?pts.map((p,i)=>`<tr><td><input type="color" class="cp" data-c="${i}" value="${col(p)}" aria-label="Dot colour for ${esc(p.label)}" title="Choose dot colour">${esc(p.label)}</td><td class="n">[${p.x.toFixed(3)}, ${p.y.toFixed(3)}]</td><td><button data-i="${i}">Remove</button></td></tr>`).join(''):'<tr><td colspan="3" class="empty">Nothing plotted yet. Paste 28 angles above and press “Add to plot”.</td></tr>';
+  $('tb').innerHTML=pts.length?pts.map((p,i)=>`<tr><td><div class="lr"><input type="color" class="cp" data-c="${i}" value="${col(p)}" aria-label="Dot colour for ${esc(p.label)}" title="Choose dot colour"><input type="text" class="lbl" data-l="${i}" value="${esc(p.label)}" aria-label="Rename structure" title="Click to rename"></div></td><td class="n">[${p.x.toFixed(3)}, ${p.y.toFixed(3)}]</td><td><button data-i="${i}">Remove</button></td></tr>`).join(''):'<tr><td colspan="3" class="empty">Nothing plotted yet. Paste 28 angles above and press “Add to plot”.</td></tr>';
 }
 
 $('ang').addEventListener('input',parse);
@@ -177,7 +178,9 @@ $('ex').addEventListener('click',()=>{const mix=R.SAP.map((v,i)=>0.6*v+0.4*R.TDD
   const order=[5,17,0,22,9,13,27,2,19,11,24,7,15,1,26,4,20,12,8,23,3,16,25,10,6,21,14,18];
   $('ang').value=order.map(i=>mix[i].toFixed(2)).join(', ');$('lab').value='Sample: 60% SAP / 40% TDD blend';parse()});
 $('clr').addEventListener('click',()=>{$('ang').value='';parse()});
-$('tb').addEventListener('input',e=>{const c=e.target.closest('.cp');if(!c)return;pts[+c.dataset.c].color=c.value;save();draw()});
+$('tb').addEventListener('input',e=>{const t=e.target;if(t.classList.contains('lbl')){pts[+t.dataset.l].label=t.value;save();draw();return}const c=t.closest('.cp');if(!c)return;pts[+c.dataset.c].color=c.value;save();draw()});
+$('tb').addEventListener('change',e=>{const t=e.target;if(!t.classList.contains('lbl'))return;const i=+t.dataset.l;if(!t.value.trim()){t.value=pts[i].label='Structure '+(i+1)}else pts[i].label=t.value.trim();save();draw()});
+$('tb').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('lbl'))e.target.blur()});
 $('tb').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;pts.splice(+b.dataset.i,1);save();table();draw()});
 let armed=false;
 $('wipe').addEventListener('click',()=>{if(!pts.length)return;if(!armed){armed=true;$('wipe').textContent='Click again to confirm';setTimeout(()=>{armed=false;$('wipe').textContent='Remove all'},3000);return}
