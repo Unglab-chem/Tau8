@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>τ8 Geometry Index</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clinical lab instrument, quiet and exact.
+   IDEA: a ternary-style readout plate — paste angles, the pointer lands in the triangle.
+   PICTURE: the SAP–TDD–BTP triangle, drawn large at true aspect ratio, with your structures as orange pointers.
+   COLOUR and TYPE: aluminium ground, black ink, one orange pointer; Geist + Geist Mono for numbers.
+   LAYOUT: inputs left, live plot right; stacks to title, plot, inputs under 860px. */
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--panel:light-dark(#f6f6f7,#1d1f22);--ink:light-dark(#0e0f10,#eceef0);--mute:light-dark(#5d6168,#9aa0a8);--line:light-dark(#c9ccd1,#33363b);--acc:#ff4f00;--bad:light-dark(#b42318,#ff8a7a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1320px;margin:0 auto}
+h1{font-size:clamp(32px,4.5vw,48px);line-height:1.05;font-weight:600;margin:0 0 8px;text-wrap:balance;letter-spacing:-.02em}
+h2{font-size:20px;margin:0 0 10px;font-weight:600}
+.num,textarea,code{font-family:"Geist Mono",ui-monospace,monospace}
+button,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--panel);cursor:pointer}
+button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:500}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.lead{color:var(--mute);max-width:64ch;margin:0}
+.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,3vw,40px);margin-top:28px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+label{display:block;font-size:14px;color:var(--mute);margin-bottom:6px}
+textarea{width:100%;min-height:190px;font-size:15px;padding:12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);resize:vertical}
+input[type=text]{width:100%;min-height:44px;font-size:16px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.status{font-size:14px;margin-top:8px;color:var(--mute)}.status.err{color:var(--bad)}
+.out{margin-top:18px;border-top:1px solid var(--line);padding-top:16px}
+.big{font-size:clamp(20px,2.4vw,28px);font-weight:500;line-height:1.25;overflow-wrap:anywhere}
+.big small{font-size:15px;color:var(--mute);font-weight:400}
+.kv{display:grid;grid-template-columns:auto auto;gap:4px 16px;font-size:14px;margin-top:12px;justify-content:start}
+.kv span:nth-child(odd){color:var(--mute)}
+.fig{position:relative;aspect-ratio:1/0.9;min-height:320px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.hint{font-size:13px;color:var(--mute);margin:8px 0 0}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.plotcol{order:-1}}
+</style>
+<section class="band">
+  <h1>τ<sub>8</sub> geometry index</h1>
+  <p class="lead">Paste the 28 L–M–L angles of an eight-coordinate complex. The tool scores them against the square antiprism (SAP), triangular dodecahedron (TDD) and bicapped trigonal prism (BTP), and places the structure in the reference triangle.</p>
+  <div class="grid">
+    <div class="card">
+      <label for="ang">Angles in degrees, any order, separated by spaces, commas or new lines</label>
+      <textarea id="ang" spellcheck="false" placeholder="e.g. 141.2, 140.8, 118.9 …"></textarea>
+      <div class="status" id="st">0 of 28 angles</div>
+      <label for="lab" style="margin-top:14px">Label for this structure</label>
+      <input type="text" id="lab" placeholder="e.g. Cm complex 1">
+      <div class="row">
+        <button class="pri" id="add">Add to plot</button>
+        <button id="ex">Load sample</button>
+        <button id="clr">Clear box</button>
+      </div>
+      <div class="out" id="res" hidden>
+        <div class="big num" id="xy"></div>
+      </div>
+    </div>
+    <div class="plotcol">
+      <div class="card">
+        <div class="fig" id="fig"><svg id="plot" role="img" aria-label="τ8 triangle plot"></svg></div>
+        <div class="row"><button id="copyimg">Copy plot image</button><span class="status" id="ist" style="margin:0"></span></div>
+        <div id="imgbox" hidden style="margin-top:12px"><p class="hint" style="margin:0 0 8px">Your browser blocked copying images directly. Right-click (or long-press) the image below and choose “Copy image” or “Save image”.</p><img id="imgout" alt="τ8 plot image" style="width:100%;border:1px solid var(--line);border-radius:8px;background:#fff"><div class="row"><button id="imgclose">Close</button></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--ink);font-size:16px;border-bottom:2px solid var(--ink)}
+td.n{text-align:left;font-family:"Geist Mono",monospace;white-space:nowrap}
+.cp{width:36px;height:36px;padding:2px;border:1px solid var(--line);border-radius:8px;background:var(--bg);cursor:pointer;margin-right:10px;vertical-align:middle}
+td button{min-height:36px;padding:0 10px;font-size:14px}
+.empty{color:var(--mute);padding:16px 0}
+</style>
+<section class="band" style="padding-top:0">
+  <div class="card">
+    <div class="row" style="justify-content:space-between;margin:0 0 8px">
+      <h2 style="margin:0">Plotted structures</h2>
+      <div class="row" style="margin:0"><button id="copy">Copy as CSV</button><button id="copysvg">Copy plot SVG</button><button id="wipe">Remove all</button></div>
+    </div>
+    <div class="scroll"><table class="stack"><thead><tr><th>Label</th><th>τ<sub>8</sub></th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
+    <div class="status" id="cst"></div>
+  </div>
+</section>
+
+<style>
+details{max-width:78ch}summary{cursor:pointer;font-weight:500;min-height:44px;display:flex;align-items:center}
+details p,details li{color:var(--mute);font-size:15px}
+</style>
+<section class="band" style="padding-top:0">
+  <details>
+    <summary>How τ<sub>8</sub> is calculated</summary>
+    <ol>
+      <li>The 28 angles are sorted largest to smallest and compared rank by rank with each reference set. Similarity to a reference = 1 − Σ (angle − ref)² / ref².</li>
+      <li>This gives a point in 3D (one score per reference). The three ideal shapes give three points that define a plane; the structure is projected onto that plane.</li>
+      <li>The plane is rotated flat and scaled so SAP sits at (0, 0), TDD at (1, 0) and BTP at (0.752, 0.984). The projected point is τ<sub>8</sub> = (x, y).</li>
+    </ol>
+    <p>Same method and reference angles as the Tau8-v4 workbook, so results match it. Two cautions: the scores are quadratic, so a 50/50 blend of two shapes lands near, not exactly on, the midpoint between them; and random distortion of any shape drifts its point toward the middle of the triangle, so a point near the centre can mean a mixed geometry or a distorted one.</p>
+  </details>
+</section>
+
+<script>
+{
+const R={
+ TDD:[147.390088,147.390085,147.39008,147.39008,138.919006,138.918999,129.817201,129.817201,129.8172,129.8172,97.071584,97.071584,97.071584,97.071584,73.699171,73.699166,73.693829,73.693829,73.693828,73.693828,73.693826,73.693826,73.693825,73.693825,73.690916,73.690914,73.690914,73.690913],
+ BTP:[139.11,139.11,139.11,139.11,135.59,135.59,135.58,135.58,135.58,135.58,120,81.79,81.79,81.79,81.79,81.79,81.78,81.78,81.78,81.78,67.79,67.79,67.79,67.79,67.79,67.79,67.79,67.79],
+ SAP:Array(8).fill(141.59).concat(Array(4).fill(118.53),Array(16).fill(74.86))
+};
+const refs=[R.TDD,R.BTP,R.SAP];
+const sub=(a,b)=>a.map((v,i)=>v-b[i]),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),nrm=a=>Math.sqrt(dot(a,a));
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+function score(ang){const a=[...ang].sort((p,q)=>q-p);return refs.map(r=>1-r.reduce((s,rv,i)=>s+((a[i]-rv)/rv)**2,0))}
+const A=score(R.TDD),B=score(R.BTP),C=score(R.SAP);
+let n=cross(sub(B,A),sub(C,A));const nl=nrm(n);n=n.map(v=>v/nl);
+const AC=sub(A,C),S=nrm(AC),e1=AC.map(v=>v/S),e2=cross(n,e1);
+function tau(ang){const s=score(ang),d=sub(s,C);return{x:dot(d,e1)/S,y:dot(d,e2)/S,dist:Math.abs(dot(d,n)),s}}
+const BTPxy=tau(R.BTP);
+
+const $=id=>document.getElementById(id);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let pts=[];try{pts=JSON.parse(localStorage.getItem('tau8pts')||'[]')}catch(e){}
+const save=()=>{try{localStorage.setItem('tau8pts',JSON.stringify(pts))}catch(e){}};
+let cur=null;
+const PAL=['#ff4f00','#1d4ed8','#15803d','#9333ea','#b91c1c','#0e7490','#a16207','#db2777'];
+const col=p=>/^#[0-9a-f]{6}$/i.test(p.color||'')?p.color:'#ff4f00';
+
+function parse(){
+  const txt=$('ang').value.trim(),st=$('st');
+  if(!txt){st.textContent='0 of 28 angles';st.className='status';cur=null;$('res').hidden=true;draw();return}
+  const toks=txt.split(/[\s,;]+/).filter(Boolean),vals=toks.map(Number);
+  const bad=toks.filter((t,i)=>!isFinite(vals[i])||vals[i]<=0||vals[i]>180);
+  if(bad.length){st.textContent='Not a valid angle: '+bad.slice(0,3).join(', ')+' (expect numbers between 0 and 180)';st.className='status err';cur=null}
+  else if(vals.length!==28){st.textContent=vals.length+' of 28 angles'+(vals.length>28?' — too many':'');st.className='status'+(vals.length>28?' err':'');cur=null}
+  else{st.textContent='28 of 28 angles ✓';st.className='status';cur={ang:vals,...tau(vals)}}
+  if(cur){$('res').hidden=false;$('xy').innerHTML='τ<sub>8</sub> = ['+cur.x.toFixed(3)+', '+cur.y.toFixed(3)+']';}
+  else $('res').hidden=true;
+  draw();
+}
+
+function draw(){
+  const s=$('plot'),W=s.clientWidth,H=s.clientHeight;if(!W)return;
+  const all=[{x:0,y:0},{x:1,y:0},BTPxy,...pts,...(cur?[cur]:[])];
+  let x0=Math.min(-0.08,...all.map(p=>p.x-0.08)),x1=Math.max(1.08,...all.map(p=>p.x+0.08)),y0=Math.min(-0.1,...all.map(p=>p.y-0.08)),y1=Math.max(1.08,...all.map(p=>p.y+0.08));
+  const pad=W<520?28:40,k=Math.min((W-2*pad)/(x1-x0),(H-2*pad)/(y1-y0));
+  const ox=(W-k*(x1-x0))/2,oy=(H-k*(y1-y0))/2;
+  const X=x=>ox+(x-x0)*k,Y=y=>H-oy-(y-y0)*k;
+  const V=[[0,0,'SAP'],[1,0,'TDD'],[BTPxy.x,BTPxy.y,'BTP']];
+  let g='';
+  for(let i=1;i<10;i++){const t=i/10;
+    // gridlines parallel to each edge
+    const L=(p,q)=>`<line x1="${X(p[0])}" y1="${Y(p[1])}" x2="${X(q[0])}" y2="${Y(q[1])}" stroke="var(--line)" stroke-width="1"/>`;
+    const lerp=(a,b,u)=>[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u];
+    g+=L(lerp(V[0],V[2],t),lerp(V[1],V[2],t))+L(lerp(V[0],V[1],t),lerp(V[0],V[2],t))+L(lerp(V[1],V[0],t),lerp(V[1],V[2],t));}
+  g+=`<polygon points="${V.map(v=>X(v[0])+','+Y(v[1])).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="1.6"/>`;
+  g+=V.map((v,i)=>`<circle cx="${X(v[0])}" cy="${Y(v[1])}" r="4.5" fill="var(--ink)"/><text x="${X(v[0])+(i==0?-8:i==1?8:0)}" y="${Y(v[1])+(i==2?-12:20)}" text-anchor="${i==0?'end':i==1?'start':'middle'}" font-size="15" font-weight="600" fill="var(--ink)" font-family="Geist,sans-serif">${v[2]}</text>`).join('');
+  const mark=(p,lab,live)=>`<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="${live?7:6}" fill="${live?'none':col(p)}" stroke="${live?'var(--acc)':col(p)}" stroke-width="${live?2.5:1.5}"/>`+(W<420&&!live?'':`<text x="${X(p.x)+11}" y="${Y(p.y)+4}" font-size="13" fill="var(--ink)" font-family="Geist,sans-serif">${esc(lab)}</text>`);
+  g+=pts.map(p=>mark(p,p.label,false)).join('');
+  if(cur)g+=mark(cur,($('lab').value.trim()||'current')+' (not added)',true);
+  s.setAttribute('viewBox',`0 0 ${W} ${H}`);s.innerHTML=g;
+}
+
+function table(){
+  $('tb').innerHTML=pts.length?pts.map((p,i)=>`<tr><td><input type="color" class="cp" data-c="${i}" value="${col(p)}" aria-label="Dot colour for ${esc(p.label)}" title="Choose dot colour">${esc(p.label)}</td><td class="n">[${p.x.toFixed(3)}, ${p.y.toFixed(3)}]</td><td><button data-i="${i}">Remove</button></td></tr>`).join(''):'<tr><td colspan="3" class="empty">Nothing plotted yet. Paste 28 angles above and press “Add to plot”.</td></tr>';
+}
+
+$('ang').addEventListener('input',parse);
+$('lab').addEventListener('input',draw);
+$('add').addEventListener('click',()=>{if(!cur){$('st').className='status err';$('st').textContent='Need exactly 28 valid angles before adding.';return}
+  pts.push({color:PAL[pts.length%PAL.length],label:$('lab').value.trim()||'Structure '+(pts.length+1),x:cur.x,y:cur.y,dist:cur.dist,s:cur.s,ang:cur.ang});save();
+  $('ang').value='';$('lab').value='';parse();table()});
+$('ex').addEventListener('click',()=>{const mix=R.SAP.map((v,i)=>0.6*v+0.4*R.TDD[i]);
+  const order=[5,17,0,22,9,13,27,2,19,11,24,7,15,1,26,4,20,12,8,23,3,16,25,10,6,21,14,18];
+  $('ang').value=order.map(i=>mix[i].toFixed(2)).join(', ');$('lab').value='Sample: 60% SAP / 40% TDD blend';parse()});
+$('clr').addEventListener('click',()=>{$('ang').value='';parse()});
+$('tb').addEventListener('input',e=>{const c=e.target.closest('.cp');if(!c)return;pts[+c.dataset.c].color=c.value;save();draw()});
+$('tb').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;pts.splice(+b.dataset.i,1);save();table();draw()});
+let armed=false;
+$('wipe').addEventListener('click',()=>{if(!pts.length)return;if(!armed){armed=true;$('wipe').textContent='Click again to confirm';setTimeout(()=>{armed=false;$('wipe').textContent='Remove all'},3000);return}
+  armed=false;$('wipe').textContent='Remove all';pts=[];save();table();draw()});
+const copy=async(t,msg)=>{try{await navigator.clipboard.writeText(t);$('cst').textContent=msg}catch(e){$('cst').textContent='Copy was blocked by the browser.'}};
+$('copy').addEventListener('click',()=>{if(!pts.length){$('cst').textContent='Nothing to copy yet.';return}
+  const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+  copy(['label,tau8_x,tau8_y',...pts.map(p=>[q(p.label),p.x.toFixed(3),p.y.toFixed(3)].join(','))].join('\n'),'Copied '+pts.length+' rows as CSV.')});
+$('copysvg').addEventListener('click',()=>{const s=$('plot').cloneNode(true),cs=getComputedStyle(document.body);
+  let h=s.outerHTML.replace(/var\(--ink\)/g,cs.color).replace(/var\(--line\)/g,'#c9ccd1').replace(/var\(--mute\)/g,'#5d6168').replace(/var\(--acc\)/g,'#ff4f00');
+  copy(h.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"'),'Copied the plot as SVG — paste into a text file saved as .svg, or into Illustrator/Inkscape.')});
+function plotPng(){return new Promise((res,rej)=>{
+  const sv=$('plot'),W=sv.clientWidth,H=sv.clientHeight,sc=3;
+  let h=sv.outerHTML.replace(/var\(--ink\)/g,'#0e0f10').replace(/var\(--line\)/g,'#c9ccd1').replace(/var\(--mute\)/g,'#5d6168').replace(/var\(--acc\)/g,'#ff4f00');
+  h=h.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'"').replace(/font-family="[^"]*"/g,'font-family="Arial, Helvetica, sans-serif"');
+  const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=W*sc;c.height=H*sc;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.scale(sc,sc);x.drawImage(im,0,0,W,H);c.toBlob(b=>b?res(b):rej(new Error('png')),'image/png')};
+  im.onerror=rej;im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(h)})}
+$('copyimg').addEventListener('click',async()=>{
+  const p=plotPng();
+  try{if(!window.ClipboardItem||!navigator.clipboard?.write)throw 0;await navigator.clipboard.write([new ClipboardItem({'image/png':p})]);$('ist').textContent='Plot copied — paste it into Word, PowerPoint or a chat.';$('imgbox').hidden=true}
+  catch(e){try{const b=await p;const u=URL.createObjectURL(b);$('imgout').src=u;$('imgbox').hidden=false;$('ist').textContent=''}catch(e2){$('ist').textContent='Could not make the image in this browser.'}}
+});
+$('imgclose').addEventListener('click',()=>{$('imgbox').hidden=true});
+const ro=new ResizeObserver(draw);ro.observe($('plot'));
+table();parse();
+}
+</script>
+</body>
+</html>
