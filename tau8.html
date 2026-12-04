@@ -94,7 +94,7 @@ input[type=text]{width:100%;min-height:44px;font-size:16px;padding:0 12px;border
       <div class="card" style="margin-top:20px">
     <div class="row" style="justify-content:space-between;margin:0 0 8px">
       <h2 style="margin:0">Plotted structures</h2>
-      <div class="row" style="margin:0"><button id="copy">Copy as CSV</button><button id="copysvg">Copy plot SVG</button><button id="wipe">Remove all</button></div>
+      <div class="row" style="margin:0"><button id="copy">Copy as CSV</button><button id="copysvg">Copy plot SVG</button><button id="wipe"><span class="w1">Remove all</span><span class="w2">Click to confirm</span></button></div>
     </div>
     <div class="scroll"><table class="stack"><thead><tr><th>Label <span style="font-weight:400;color:var(--mute);font-size:13px">(click to recolor or rename)</span></th><th>τ<sub>8</sub></th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
     <div class="status" id="cst"></div>
@@ -111,6 +111,7 @@ td.n{text-align:left;font-family:"Geist Mono",monospace;white-space:nowrap}
 .lr{display:flex;align-items:center;gap:10px}.lbl{flex:1 1 auto;width:auto;min-width:8em;min-height:38px;font-size:16px;padding:0 8px;border:1px solid transparent;border-radius:6px;background:transparent;vertical-align:middle}.lbl:hover{border-color:var(--line)}.lbl:focus{border-color:var(--acc);background:var(--bg)}
 .cp{width:36px;height:36px;padding:2px;border:1px solid var(--line);border-radius:8px;background:var(--bg);cursor:pointer;flex:none}
 td button{min-height:36px;padding:0 10px;font-size:14px}
+#wipe{display:inline-grid;place-items:center}#wipe>span{grid-area:1/1}#wipe .w2,#wipe.armed .w1{visibility:hidden}#wipe.armed .w2{visibility:visible}#wipe.armed{border-color:var(--bad);color:var(--bad)}
 .empty{color:var(--mute);padding:16px 0}
 </style>
 
@@ -211,8 +212,8 @@ $('tb').addEventListener('change',e=>{const t=e.target;if(!t.classList.contains(
 $('tb').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('lbl'))e.target.blur()});
 $('tb').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;pts.splice(+b.dataset.i,1);save();table();draw()});
 let armed=false;
-$('wipe').addEventListener('click',()=>{if(!pts.length)return;if(!armed){armed=true;$('wipe').textContent='Click again to confirm';setTimeout(()=>{armed=false;$('wipe').textContent='Remove all'},3000);return}
-  armed=false;$('wipe').textContent='Remove all';pts=[];save();table();draw()});
+$('wipe').addEventListener('click',()=>{if(!pts.length)return;if(!armed){armed=true;$('wipe').classList.add('armed');setTimeout(()=>{armed=false;$('wipe').classList.remove('armed')},3000);return}
+  armed=false;$('wipe').classList.remove('armed');pts=[];save();table();draw()});
 const copy=async(t,msg)=>{try{await navigator.clipboard.writeText(t);$('cst').textContent=msg}catch(e){$('cst').textContent='Copy was blocked by the browser.'}};
 $('copy').addEventListener('click',()=>{if(!pts.length){$('cst').textContent='Nothing to copy yet.';return}
   const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
