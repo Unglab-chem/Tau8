@@ -30,8 +30,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 <body>
 <style>
 .lead{color:var(--mute);max-width:64ch;margin:0}
-.grid{--gap:24px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:var(--gap);margin-top:28px;align-items:stretch}
-.leftcol,.plotcol{display:flex;flex-direction:column}.leftcol>.card+.card,.plotcol>.card+.card{margin-top:var(--gap)!important}.leftcol>.card:last-child,.plotcol>.card:last-child{flex:1 1 auto}
+.grid{--gap:24px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:var(--gap);margin-top:28px;align-items:start}
+.leftcol,.plotcol{display:flex;flex-direction:column}.leftcol>.card+.card,.plotcol>.card+.card{margin-top:var(--gap)!important}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
 label{display:block;font-size:14px;color:var(--mute);margin-bottom:6px}
 textarea{width:100%;min-height:190px;font-size:15px;padding:12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);resize:vertical}
@@ -70,7 +70,7 @@ input[type=text]{width:100%;min-height:44px;font-size:16px;padding:0 12px;border
       </div>
     </div>
       <div class="card cz" style="margin-top:20px">
-        <h2>Customization</h2>
+        <div class="row" style="justify-content:space-between;margin:0 0 10px"><h2 style="margin:0">Customization</h2><button id="cfReset">Reset to defaults</button></div>
         <div class="czg">
           <div><label for="cfFont">Font</label><select id="cfFont"></select></div>
           <div><label for="cfVs">Font size (SAP, TDD, BTP)</label><input type="number" id="cfVs" min="6" max="48" step="1"></div>
@@ -81,7 +81,6 @@ input[type=text]{width:100%;min-height:44px;font-size:16px;padding:0 12px;border
           <div><label for="cfGw">Grid thickness</label><input type="number" id="cfGw" min="0" max="6" step="0.25"></div>
           <div><label for="cfGc">Grid colour</label><input type="color" id="cfGc"></div>
         </div>
-        <div class="row"><button id="cfReset">Reset to defaults</button></div>
       </div>
     </div>
     <div class="plotcol">
@@ -96,7 +95,7 @@ input[type=text]{width:100%;min-height:44px;font-size:16px;padding:0 12px;border
       <h2 style="margin:0">Plotted structures</h2>
       <div class="row" style="margin:0"><button id="copy">Copy as CSV</button><button id="copysvg">Copy plot SVG</button><button id="wipe"><span class="w1">Remove all</span><span class="w2">Click to confirm</span></button></div>
     </div>
-    <div class="scroll"><table class="stack"><thead><tr><th>Label <span style="font-weight:400;color:var(--mute);font-size:13px">(click to recolor or rename)</span></th><th>τ<sub>8</sub></th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
+    <div class="scroll"><table class="stack"><thead><tr><th>Label <span style="font-weight:400;color:var(--mute);font-size:13px">(click to recolour or rename)</span></th><th>τ<sub>8</sub></th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
     <div class="status" id="cst"></div>
   </div>
     </div>
