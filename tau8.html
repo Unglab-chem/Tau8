@@ -59,7 +59,6 @@ input[type=text]{width:100%;min-height:44px;font-size:16px;padding:0 12px;border
       <input type="text" id="lab" placeholder="e.g. Cm complex 1">
       <div class="row">
         <button class="pri" id="add">Add to plot</button>
-        <button id="ex">Load sample</button>
         <button id="clr">Clear box</button>
       </div>
       <div class="out" id="res" hidden>
@@ -174,9 +173,6 @@ $('lab').addEventListener('input',draw);
 $('add').addEventListener('click',()=>{if(!cur){$('st').className='status err';$('st').textContent='Need exactly 28 valid angles before adding.';return}
   pts.push({color:PAL[pts.length%PAL.length],label:$('lab').value.trim()||'Structure '+(pts.length+1),x:cur.x,y:cur.y,dist:cur.dist,s:cur.s,ang:cur.ang});save();
   $('ang').value='';$('lab').value='';parse();table()});
-$('ex').addEventListener('click',()=>{const mix=R.SAP.map((v,i)=>0.6*v+0.4*R.TDD[i]);
-  const order=[5,17,0,22,9,13,27,2,19,11,24,7,15,1,26,4,20,12,8,23,3,16,25,10,6,21,14,18];
-  $('ang').value=order.map(i=>mix[i].toFixed(2)).join(', ');$('lab').value='Sample: 60% SAP / 40% TDD blend';parse()});
 $('clr').addEventListener('click',()=>{$('ang').value='';parse()});
 $('tb').addEventListener('input',e=>{const t=e.target;if(t.classList.contains('lbl')){pts[+t.dataset.l].label=t.value;save();draw();return}const c=t.closest('.cp');if(!c)return;pts[+c.dataset.c].color=c.value;save();draw()});
 $('tb').addEventListener('change',e=>{const t=e.target;if(!t.classList.contains('lbl'))return;const i=+t.dataset.l;if(!t.value.trim()){t.value=pts[i].label='Structure '+(i+1)}else pts[i].label=t.value.trim();save();draw()});
