@@ -29,7 +29,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 </head>
 <body>
 <style>
-.lead{color:var(--mute);max-width:64ch;margin:0}
+.lead{color:var(--mute);max-width:none;margin:0}
 .grid{--gap:24px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:var(--gap);margin-top:28px;align-items:start}
 .leftcol,.plotcol{display:flex;flex-direction:column}.leftcol>.card+.card,.plotcol>.card+.card{margin-top:var(--gap)!important}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
@@ -48,7 +48,7 @@ input[type=text]{width:100%;min-height:44px;font-size:16px;padding:0 12px;border
 .warn{margin-top:12px;padding:10px 12px 10px 38px;border-radius:8px;border:1px solid light-dark(#e3a008,#a16207);background:light-dark(#fff7e0,#2a2210);color:light-dark(#713f12,#fde68a);font-size:14px;line-height:1.45;position:relative;animation:pop .25s ease-out}
 .warn::before{content:'!';position:absolute;left:12px;top:10px;width:18px;height:18px;border-radius:50%;background:light-dark(#d97706,#f59e0b);color:#fff;font-weight:700;font-size:12px;display:grid;place-items:center}
 @keyframes pop{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
-.wrow td{border-bottom:1px solid var(--line);padding-top:0}@media(max-width:600px){.stack .wrow td{padding-inline-start:0}}.wrow .warn{margin-top:0}
+.hw td{border-bottom:0}.wrow td{border-bottom:1px solid var(--line);padding-top:0}@media(max-width:600px){.stack .wrow td{padding-inline-start:0}}.wrow .warn{margin-top:0}
 .hint{font-size:13px;color:var(--mute);margin:8px 0 0}
 .czg{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px 16px}
 .cz select,.cz input[type=number]{width:100%;min-height:44px;font-size:16px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
@@ -58,10 +58,10 @@ input[type=text]{width:100%;min-height:44px;font-size:16px;padding:0 12px;border
 </style>
 <section class="band">
   <h1>τ<sub>8</sub> geometry index</h1>
-  <p class="lead">Paste the 28 L–M–L angles of an eight-coordinate complex. The tool scores them against the square antiprism (SAP), triangular dodecahedron (TDD) and bicapped trigonal prism (BTP), and places the structure in the reference triangle.</p>
+  <p class="lead">Paste the 28 L–M–L angles of an eight-coordinate complex. The tool scores them against the square antiprism (SAP), triangular dodecahedron (TDD), and bicapped trigonal prism (BTP), and places the structure in the reference triangle.</p>
   <div class="grid">
     <div class="leftcol"><div class="card">
-      <label for="ang">Angles in degrees, any order, separated by spaces, commas or new lines</label>
+      <label for="ang">Angles in degrees, any order, separated by spaces, commas, or new lines</label>
       <textarea id="ang" spellcheck="false" placeholder="e.g. 141.2, 140.8, 118.9 …"></textarea>
       <div class="status" id="st">0 of 28 angles</div>
       <label for="lab" style="margin-top:14px">Label for this structure</label>
@@ -219,7 +219,7 @@ function draw(){
 }
 
 function table(){
-  $('tb').innerHTML=pts.length?pts.map((p,i)=>`<tr><td><div class="lr"><input type="color" class="cp" data-c="${i}" value="${col(p)}" aria-label="Dot colour for ${esc(p.label)}" title="Choose dot colour"><input type="text" class="lbl" data-l="${i}" value="${esc(p.label)}" aria-label="Rename structure" title="Click to rename"></div></td><td class="n">[${p.x.toFixed(3)}, ${p.y.toFixed(3)}]</td><td><button data-i="${i}">Remove</button></td></tr>${(n=>n.length?`<tr class="wrow"><td colspan="3" data-l=""><div class="warn">${warnText(n)}</div></td></tr>`:'')(nearShapes(p))}`).join(''):'<tr><td colspan="3" class="empty">Nothing plotted yet. Paste 28 angles above and press “Add to plot”.</td></tr>';
+  $('tb').innerHTML=pts.length?pts.map((p,i)=>`<tr${nearShapes(p).length?' class="hw"':''}><td><div class="lr"><input type="color" class="cp" data-c="${i}" value="${col(p)}" aria-label="Dot colour for ${esc(p.label)}" title="Choose dot colour"><input type="text" class="lbl" data-l="${i}" value="${esc(p.label)}" aria-label="Rename structure" title="Click to rename"></div></td><td class="n">[${p.x.toFixed(3)}, ${p.y.toFixed(3)}]</td><td><button data-i="${i}">Remove</button></td></tr>${(n=>n.length?`<tr class="wrow"><td colspan="3" data-l=""><div class="warn">${warnText(n)}</div></td></tr>`:'')(nearShapes(p))}`).join(''):'<tr><td colspan="3" class="empty">Nothing plotted yet. Paste 28 angles above and press “Add to plot”.</td></tr>';
 }
 
 $('ang').addEventListener('input',parse);
