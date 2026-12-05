@@ -45,6 +45,10 @@ input[type=text]{width:100%;min-height:44px;font-size:16px;padding:0 12px;border
 .kv span:nth-child(odd){color:var(--mute)}
 .fig{position:relative;aspect-ratio:1/0.9;min-height:320px}
 .fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.warn{margin-top:12px;padding:10px 12px 10px 38px;border-radius:8px;border:1px solid light-dark(#e3a008,#a16207);background:light-dark(#fff7e0,#2a2210);color:light-dark(#713f12,#fde68a);font-size:14px;line-height:1.45;position:relative;animation:pop .25s ease-out}
+.warn::before{content:'!';position:absolute;left:12px;top:10px;width:18px;height:18px;border-radius:50%;background:light-dark(#d97706,#f59e0b);color:#fff;font-weight:700;font-size:12px;display:grid;place-items:center}
+@keyframes pop{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.wrow td{border-bottom:1px solid var(--line);padding-top:0}@media(max-width:600px){.stack .wrow td{padding-inline-start:0}}.wrow .warn{margin-top:0}
 .hint{font-size:13px;color:var(--mute);margin:8px 0 0}
 .czg{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px 16px}
 .cz select,.cz input[type=number]{width:100%;min-height:44px;font-size:16px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
@@ -68,6 +72,7 @@ input[type=text]{width:100%;min-height:44px;font-size:16px;padding:0 12px;border
       </div>
       <div class="out" id="res" hidden>
         <div class="big num" id="xy"></div>
+        <div class="warn" id="warn" role="alert" hidden></div>
       </div>
     </div>
       <div class="card cz" style="margin-top:20px">
@@ -151,6 +156,10 @@ const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 let pts=[];try{pts=JSON.parse(localStorage.getItem('tau8pts')||'[]')}catch(e){}
 const save=()=>{try{localStorage.setItem('tau8pts',JSON.stringify(pts))}catch(e){}};
 let cur=null;
+// Reference shapes for proximity warnings (from warning_coordinates.xlsx); radius 0.05 in τ8 units
+const WARN=[['Octagon',-0.11,0.66],['Heptagonal pyramid',0.72,0.64],['Hexagonal bipyramid',0.81,0.46],['Cube',0.95,-0.07],['Johnson-Gyrobifastigium',1.09,0.08],['Snub disphenoid',0.99,0.16],['Triakis tetrahedron',0.96,-0.07],['Elongated trigonal bipyramid',0.53,0.11]],WR=0.05;
+const nearShapes=p=>WARN.filter(w=>Math.hypot(p.x-w[1],p.y-w[2])<=WR+1e-9).map(w=>w[0]);
+const warnText=n=>`Warning, your τ<sub>8</sub> value is close to an ideal ${esc(n.join(' or '))}, we recommend visual examination to rule out ${n.length>1?'these geometries':'this geometry'}`;
 const FONTS={'Geist':'Geist, Arial, sans-serif','Arial':'Arial, Helvetica, sans-serif','Helvetica':'Helvetica, Arial, sans-serif','Calibri':'Calibri, Carlito, Arial, sans-serif','Times New Roman':"'Times New Roman', Times, serif",'Georgia':'Georgia, serif','Courier New':"'Courier New', Courier, monospace"};
 const DEF={font:'Geist',vs:15,ac:'',aw:1.6,ls:14,ds:6,gn:10,gw:1,gc:'',co:true,cs:12,sn:true,pc:true,pcs:12,lw:1};
 let cfg={...DEF};try{Object.assign(cfg,JSON.parse(localStorage.getItem('tau8cfg')||'{}'))}catch(e){}
@@ -171,7 +180,7 @@ function parse(){
   if(bad.length){st.textContent='Not a valid angle: '+bad.slice(0,3).join(', ')+' (expect numbers between 0 and 180)';st.className='status err';cur=null}
   else if(vals.length!==28){st.textContent=vals.length+' of 28 angles'+(vals.length>28?' — too many':'');st.className='status'+(vals.length>28?' err':'');cur=null}
   else{st.textContent='28 of 28 angles ✓';st.className='status';cur={ang:vals,...tau(vals)}}
-  if(cur){$('res').hidden=false;$('xy').innerHTML='τ<sub>8</sub> = ['+cur.x.toFixed(3)+', '+cur.y.toFixed(3)+']';}
+  if(cur){$('res').hidden=false;$('xy').innerHTML='τ<sub>8</sub> = ['+cur.x.toFixed(3)+', '+cur.y.toFixed(3)+']';const nw=nearShapes(cur);$('warn').hidden=!nw.length;$('warn').innerHTML=nw.length?warnText(nw):'';}
   else $('res').hidden=true;
   draw();
 }
@@ -210,7 +219,7 @@ function draw(){
 }
 
 function table(){
-  $('tb').innerHTML=pts.length?pts.map((p,i)=>`<tr><td><div class="lr"><input type="color" class="cp" data-c="${i}" value="${col(p)}" aria-label="Dot colour for ${esc(p.label)}" title="Choose dot colour"><input type="text" class="lbl" data-l="${i}" value="${esc(p.label)}" aria-label="Rename structure" title="Click to rename"></div></td><td class="n">[${p.x.toFixed(3)}, ${p.y.toFixed(3)}]</td><td><button data-i="${i}">Remove</button></td></tr>`).join(''):'<tr><td colspan="3" class="empty">Nothing plotted yet. Paste 28 angles above and press “Add to plot”.</td></tr>';
+  $('tb').innerHTML=pts.length?pts.map((p,i)=>`<tr><td><div class="lr"><input type="color" class="cp" data-c="${i}" value="${col(p)}" aria-label="Dot colour for ${esc(p.label)}" title="Choose dot colour"><input type="text" class="lbl" data-l="${i}" value="${esc(p.label)}" aria-label="Rename structure" title="Click to rename"></div></td><td class="n">[${p.x.toFixed(3)}, ${p.y.toFixed(3)}]</td><td><button data-i="${i}">Remove</button></td></tr>${(n=>n.length?`<tr class="wrow"><td colspan="3" data-l=""><div class="warn">${warnText(n)}</div></td></tr>`:'')(nearShapes(p))}`).join(''):'<tr><td colspan="3" class="empty">Nothing plotted yet. Paste 28 angles above and press “Add to plot”.</td></tr>';
 }
 
 $('ang').addEventListener('input',parse);
