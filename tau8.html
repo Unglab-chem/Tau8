@@ -157,9 +157,9 @@ let pts=[];try{pts=JSON.parse(localStorage.getItem('tau8pts')||'[]')}catch(e){}
 const save=()=>{try{localStorage.setItem('tau8pts',JSON.stringify(pts))}catch(e){}};
 let cur=null;
 // Reference shapes for proximity warnings (from warning_coordinates.xlsx); radius 0.05 in τ8 units
-const WARN=[['Octagon',-0.11,0.66],['Heptagonal pyramid',0.72,0.64],['Hexagonal bipyramid',0.81,0.46],['Cube',0.95,-0.07],['Johnson-Gyrobifastigium',1.09,0.08],['Snub disphenoid',0.99,0.16],['Triakis tetrahedron',0.96,-0.07],['Elongated trigonal bipyramid',0.53,0.11]],WR=0.05;
+const WARN=[['octagon (OP-8)',-0.11,0.66],['heptagonal pyramid (HPY-8)',0.72,0.64],['hexagonal bipyramid (HBPY-8)',0.81,0.46],['cube (CU-8)',0.95,-0.07],['Johnson-gyrobifastigium (JGBF-8)',1.09,0.08],['snub disphenoid (JSD-8)',0.99,0.16],['triakis tetrahedron (TT-8)',0.96,-0.07],['elongated trigonal bipyramid (ETBPY-8)',0.53,0.11]],WR=0.05;
 const nearShapes=p=>WARN.filter(w=>Math.hypot(p.x-w[1],p.y-w[2])<=WR+1e-9).map(w=>w[0]);
-const warnText=n=>`Warning, your τ<sub>8</sub> value is close to an ideal ${esc(n.join(' or '))}, we recommend visual examination to rule out ${n.length>1?'these geometries':'this geometry'}`;
+const warnText=n=>`Warning, the τ<sub>8</sub> value is close to an ideal ${esc(n.join(' or '))}, visual examination to rule out ${n.length>1?'these geometries':'this geometry'} is recommended`;
 const FONTS={'Geist':'Geist, Arial, sans-serif','Arial':'Arial, Helvetica, sans-serif','Helvetica':'Helvetica, Arial, sans-serif','Calibri':'Calibri, Carlito, Arial, sans-serif','Times New Roman':"'Times New Roman', Times, serif",'Georgia':'Georgia, serif','Courier New':"'Courier New', Courier, monospace"};
 const DEF={font:'Geist',vs:15,ac:'',aw:1.6,ls:14,ds:6,gn:10,gw:1,gc:'',co:true,cs:12,sn:true,pc:true,pcs:12,lw:1};
 let cfg={...DEF};try{Object.assign(cfg,JSON.parse(localStorage.getItem('tau8cfg')||'{}'))}catch(e){}
