@@ -127,11 +127,16 @@ td button{min-height:36px;padding:0 10px;font-size:14px}
 </style>
 
 <style>
-.cite p{margin:0;font-size:16px}.cite a{color:var(--ink);text-decoration-color:var(--acc);text-underline-offset:3px;overflow-wrap:anywhere}
+.cite p{margin:0;font-size:16px}.cite a.dlbtn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:8px;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:500}.cite a.dlbtn:focus-visible{outline:2px solid #0d9488;outline-offset:2px}.cite a{color:var(--ink);text-decoration-color:var(--acc);text-underline-offset:3px;overflow-wrap:anywhere}
 </style>
 <section class="band cite" style="padding-top:0">
   <h2>Cite</h2>
   <p>If you use τ<sub>8</sub> in your work, please cite: <a href="https://chemrxiv.org/doi/abs/10.26434/chemrxiv.15009510/v1">https://chemrxiv.org/doi/abs/10.26434/chemrxiv.15009510/v1</a></p>
+</section>
+<section class="band cite" style="padding-top:0">
+  <h2>Work offline</h2>
+  <p>Download this page and open it in any web browser to use τ<sub>8</sub> without an internet connection. Everything runs on your computer.</p>
+  <div class="row"><a class="dlbtn" id="dl" href="#" download="tau8.html">Download tau8.html</a></div>
 </section>
 
 <script>
@@ -271,6 +276,8 @@ $('cfAc').addEventListener('input',()=>{cfg.ac=$('cfAc').value;readCfg()});
 $('cfGc').addEventListener('input',()=>{cfg.gc=$('cfGc').value;readCfg()});
 $('cfReset').addEventListener('click',()=>{cfg={...DEF};try{localStorage.removeItem('tau8cfg')}catch(e){};syncCfg();draw()});
 syncCfg();
+$('dl').href=location.href.split('#')[0];
+if(location.protocol==='file:'){$('dl').parentNode.outerHTML='<p class="hint" style="margin-top:10px">You are already using an offline copy of this page.</p>'}
 const ro=new ResizeObserver(draw);ro.observe($('plot'));
 table();parse();
 }
