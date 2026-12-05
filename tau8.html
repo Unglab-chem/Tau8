@@ -169,8 +169,8 @@ const ff=()=>FONTS[cfg.font]||FONTS.Geist;
 const grc=()=>/^#[0-9a-f]{6}$/i.test(cfg.gc)?cfg.gc:'var(--line)';
 const defDx=()=>0,defDy=()=>-(cfg.ds+7)-(cfg.sn!==false&&cfg.pc!==false?cfg.pcs+3:0);
 const axc=()=>/^#[0-9a-f]{6}$/i.test(cfg.ac)?cfg.ac:'var(--ink)';
-const PAL=['#ff4f00','#1d4ed8','#15803d','#9333ea','#b91c1c','#0e7490','#a16207','#db2777'];
-const col=p=>/^#[0-9a-f]{6}$/i.test(p.color||'')?p.color:'#ff4f00';
+const PAL=['#0d9488','#1d4ed8','#15803d','#9333ea','#b91c1c','#0e7490','#a16207','#db2777'];
+const col=p=>/^#[0-9a-f]{6}$/i.test(p.color||'')?p.color:'#0d9488';
 
 function parse(){
   const txt=$('ang').value.trim(),st=$('st');
