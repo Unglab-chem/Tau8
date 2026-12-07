@@ -53,6 +53,7 @@ input[type=text]{width:100%;min-height:44px;font-size:16px;padding:0 12px;border
 .czg{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px 16px}
 .cz select,.cz input[type=number]{width:100%;min-height:44px;font-size:16px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 .cz .tg{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer;color:var(--ink);font-size:16px;margin:0}.cz .tg input{width:20px;height:20px;accent-color:#0d9488;margin:0}.cz input:disabled{opacity:.45}
+.czg .fxrow{grid-column:1/-1}.cz .tg.fx{justify-content:flex-start;font-weight:500;background:linear-gradient(90deg,rgba(83,237,162,.18),rgba(156,54,129,.18),rgba(237,180,83,.18))}
 .cz input[type=color]{width:100%;height:44px;padding:3px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
 @media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.plotcol{order:-1}}
 </style>
@@ -92,6 +93,7 @@ input[type=text]{width:100%;min-height:44px;font-size:16px;padding:0 12px;border
           <div><label for="cfCs">Vertex coordinate font size</label><input type="number" id="cfCs" min="6" max="40" step="1"></div>
           <div><label for="cfDs">Dot size</label><input type="number" id="cfDs" min="2" max="24" step="1"></div>
           <div><label for="cfLw">Dot tracer thickness</label><input type="number" id="cfLw" min="0.25" max="6" step="0.25"></div>
+          <div class="fxrow"><label class="tg fx"><input type="checkbox" id="cfFx"> <span>Use festive colours!</span></label></div>
         </div>
       </div>
     </div>
@@ -166,13 +168,14 @@ const WARN=[['octagon (OP-8)',-0.11,0.66],['heptagonal pyramid (HPY-8)',0.72,0.6
 const nearShapes=p=>WARN.filter(w=>Math.hypot(p.x-w[1],p.y-w[2])<=WR+1e-9).map(w=>w[0]);
 const warnText=n=>`Warning, the τ<sub>8</sub> value is close to an ideal ${esc(n.join(' or '))}, visual examination to rule out ${n.length>1?'these geometries':'this geometry'} is recommended`;
 const FONTS={'Geist':'Geist, Arial, sans-serif','Arial':'Arial, Helvetica, sans-serif','Helvetica':'Helvetica, Arial, sans-serif','Calibri':'Calibri, Carlito, Arial, sans-serif','Times New Roman':"'Times New Roman', Times, serif",'Georgia':'Georgia, serif','Courier New':"'Courier New', Courier, monospace"};
-const DEF={font:'Geist',vs:15,ac:'',aw:1.6,ls:14,ds:6,gn:10,gw:1,gc:'',co:true,cs:12,sn:true,pc:true,pcs:12,lw:1};
+const DEF={font:'Geist',vs:15,ac:'',aw:1.6,ls:14,ds:6,gn:10,gw:1,gc:'',co:true,cs:12,sn:true,pc:true,pcs:12,lw:1,fx:false};
 let cfg={...DEF};try{Object.assign(cfg,JSON.parse(localStorage.getItem('tau8cfg')||'{}'))}catch(e){}
 cfg.gn=10;
 const num=(v,lo,hi,d)=>{v=+v;return isFinite(v)?Math.min(hi,Math.max(lo,v)):d};
 const ff=()=>FONTS[cfg.font]||FONTS.Geist;
 const grc=()=>/^#[0-9a-f]{6}$/i.test(cfg.gc)?cfg.gc:'var(--line)';
 const defDx=()=>0,defDy=()=>-(cfg.ds+7)-(cfg.sn!==false&&cfg.pc!==false?cfg.pcs+3:0);
+const FX=['#53EDA2','#9C3681','#EDB453'],FXR=FX.map(h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)));
 const axc=()=>/^#[0-9a-f]{6}$/i.test(cfg.ac)?cfg.ac:'var(--ink)';
 const PAL=['#0d9488','#1d4ed8','#15803d','#9333ea','#b91c1c','#0e7490','#a16207','#db2777'];
 const col=p=>/^#[0-9a-f]{6}$/i.test(p.color||'')?p.color:'#0d9488';
@@ -199,16 +202,26 @@ function draw(){
   const X=x=>ox+(x-x0)*k,Y=y=>H-oy-(y-y0)*k;
   const V=[[0,0,'SAP'],[1,0,'TDD'],[BTPxy.x,BTPxy.y,'BTP']];
   let g='';
+  let gid=0;const bary=pt=>{const [a,b,c]=V,d=(b[1]-c[1])*(a[0]-c[0])+(c[0]-b[0])*(a[1]-c[1]);
+    const w0=((b[1]-c[1])*(pt[0]-c[0])+(c[0]-b[0])*(pt[1]-c[1]))/d,w1=((c[1]-a[1])*(pt[0]-c[0])+(a[0]-c[0])*(pt[1]-c[1]))/d,w=[w0,w1,1-w0-w1],rgb=[0,0,0];
+    FXR.forEach((cl,k)=>cl.forEach((v,j)=>rgb[j]+=v*w[k]));return 'rgb('+rgb.map(v=>Math.round(Math.min(255,Math.max(0,v)))).join(',')+')'};
   const gn=cfg.gw>0?10:0;for(let i=1;i<gn;i++){const t=i/gn;
     // gridlines parallel to each edge
-    const L=(p,q)=>`<line x1="${X(p[0])}" y1="${Y(p[1])}" x2="${X(q[0])}" y2="${Y(q[1])}" stroke="${grc()}" stroke-width="${cfg.gw}"/>`;
+    const L=(p,q)=>{if(!cfg.fx)return `<line x1="${X(p[0])}" y1="${Y(p[1])}" x2="${X(q[0])}" y2="${Y(q[1])}" stroke="${grc()}" stroke-width="${cfg.gw}"/>`;
+      const id='fgl'+(gid++);return `<defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${X(p[0])}" y1="${Y(p[1])}" x2="${X(q[0])}" y2="${Y(q[1])}"><stop offset="0" stop-color="${bary(p)}"/><stop offset="1" stop-color="${bary(q)}"/></linearGradient></defs><line x1="${X(p[0])}" y1="${Y(p[1])}" x2="${X(q[0])}" y2="${Y(q[1])}" stroke="url(#${id})" stroke-opacity="0.65" stroke-width="${cfg.gw}"/>`};
     const lerp=(a,b,u)=>[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u];
     g+=L(lerp(V[0],V[2],t),lerp(V[1],V[2],t))+L(lerp(V[0],V[1],t),lerp(V[0],V[2],t))+L(lerp(V[1],V[0],t),lerp(V[1],V[2],t));}
-  g+=`<polygon points="${V.map(v=>X(v[0])+','+Y(v[1])).join(' ')}" fill="none" stroke="${axc()}" stroke-width="${cfg.aw}" stroke-linejoin="round"/>`;
+  // festive mode: original spreadsheet colours — SAP green, TDD purple, BTP amber, dashed gradient edges
+  if(cfg.fx){const E=[[0,1],[1,2],[2,0]];
+    g+='<defs>'+E.map(([a,b],k)=>`<linearGradient id="fxg${k}" gradientUnits="userSpaceOnUse" x1="${X(V[a][0])}" y1="${Y(V[a][1])}" x2="${X(V[b][0])}" y2="${Y(V[b][1])}"><stop offset="0" stop-color="${FX[a]}"/><stop offset="1" stop-color="${FX[b]}"/></linearGradient>`).join('')+'</defs>';
+    g+=E.map(([a,b],k)=>`<line x1="${X(V[a][0])}" y1="${Y(V[a][1])}" x2="${X(V[b][0])}" y2="${Y(V[b][1])}" stroke="url(#fxg${k})" stroke-width="${cfg.aw*1.6}" stroke-linecap="round"/>`).join('');}
+  else g+=`<polygon points="${V.map(v=>X(v[0])+','+Y(v[1])).join(' ')}" fill="none" stroke="${axc()}" stroke-width="${cfg.aw}" stroke-linejoin="round"/>`;
+  const vmark=(i,x,y)=>{if(!cfg.fx)return `<circle cx="${x}" cy="${y}" r="${Math.max(2.5,cfg.aw*1.6+2)}" fill="${axc()}"/>`;const r=Math.max(8,cfg.aw*4.5);
+    return `<circle cx="${x}" cy="${y}" r="${r*0.8}" fill="${FX[i]}"/>`};
   g+=V.map((v,i)=>{const vx=X(v[0])+(i==0?-8:i==1?8:0),vy=Y(v[1]),an=i==0?'end':i==1?'start':'middle',co=cfg.co,cs=cfg.cs;
     const ny=i==2?vy-12-(co?cs+4:0):vy+cfg.vs+5,cy2=i==2?vy-12:vy+cfg.vs+5+cs+4;
-    return `<circle cx="${X(v[0])}" cy="${vy}" r="${Math.max(2.5,cfg.aw*1.6+2)}" fill="${axc()}"/><text x="${vx}" y="${ny}" text-anchor="${an}" font-size="${cfg.vs}" font-weight="600" fill="var(--ink)" font-family="${ff()}">${v[2]}</text>`+
-      (co?`<text x="${vx}" y="${cy2}" text-anchor="${an}" font-size="${cs}" fill="var(--ink)" font-family="${ff()}">[${v[0].toFixed(2)}, ${v[1].toFixed(2)}]</text>`:'')}).join('');
+    return vmark(i,X(v[0]),vy)+`<text x="${vx}" y="${ny}" text-anchor="${an}" font-size="${cfg.vs}" font-weight="600" fill="${cfg.fx?FX[i]:'var(--ink)'}" font-family="${ff()}">${v[2]}</text>`+
+      (co?`<text x="${vx}" y="${cy2}" text-anchor="${an}" font-size="${cs}" fill="${cfg.fx?FX[i]:'var(--ink)'}" font-family="${ff()}">[${v[0].toFixed(2)}, ${v[1].toFixed(2)}]</text>`:'')}).join('');
   const mark=(p,lab,live,i)=>{const cx=X(p.x),cy=Y(p.y),dx=live?cfg.ds+6:(p.dx??defDx()),dy=live?cfg.ls*0.35:(p.dy??defDy());
     return (live?'':`<line data-f="${i}" x1="${cx}" y1="${cy}" x2="${cx}" y2="${cy}" stroke="${col(p)}" stroke-width="${cfg.lw}"/>`)+`<circle cx="${cx}" cy="${cy}" r="${live?cfg.ds+1:cfg.ds}" fill="${live?'none':col(p)}" stroke="${live?'var(--acc)':col(p)}" stroke-width="${live?2.5:1.5}"/>`+(()=>{if(W<420&&!live)return '';const sn=cfg.sn,pc=!live&&cfg.pc;if(!sn&&!pc)return '';
       const nm=sn?`<tspan font-size="${cfg.ls}">${esc(lab)}</tspan>`:'',co=pc?`<tspan x="${cx+dx}" ${sn?`dy="${cfg.pcs+3}"`:''} font-size="${cfg.pcs}">[${p.x.toFixed(2)}, ${p.y.toFixed(2)}]</tspan>`:'';
@@ -268,10 +281,10 @@ sv0.addEventListener('pointerdown',e=>{const t=e.target.closest('[data-i]');if(!
 sv0.addEventListener('pointermove',e=>{if(!drag)return;const p=pts[drag.i];p.dx=drag.dx0+e.clientX-drag.sx;p.dy=drag.dy0+e.clientY-drag.sy;draw()});
 const endDrag=()=>{if(drag){drag=null;save()}};sv0.addEventListener('pointerup',endDrag);sv0.addEventListener('pointercancel',endDrag);
 $('cfFont').innerHTML=Object.keys(FONTS).map(f=>`<option value="${esc(f)}">${esc(f)}</option>`).join('');
-function syncCfg(){$('cfFont').value=FONTS[cfg.font]?cfg.font:'Geist';$('cfVs').value=cfg.vs;$('cfAc').value=/^#[0-9a-f]{6}$/i.test(cfg.ac)?cfg.ac:(matchMedia('(prefers-color-scheme: dark)').matches&&document.documentElement.dataset.theme!=='light'?'#eceef0':'#0e0f10');$('cfAw').value=cfg.aw;$('cfLs').value=cfg.ls;$('cfDs').value=cfg.ds;$('cfGw').value=cfg.gw;$('cfLw').value=cfg.lw;$('cfCo').checked=!!cfg.co;$('cfSn').checked=cfg.sn!==false;$('cfPc').checked=cfg.pc!==false;$('cfPcs').value=cfg.pcs;$('cfPcs').disabled=cfg.pc===false;$('cfLs').disabled=cfg.sn===false;$('cfCs').value=cfg.cs;$('cfCs').disabled=!cfg.co;$('cfGc').value=/^#[0-9a-f]{6}$/i.test(cfg.gc)?cfg.gc:(matchMedia('(prefers-color-scheme: dark)').matches&&document.documentElement.dataset.theme!=='light'?'#33363b':'#c9ccd1')}
-function readCfg(){cfg.font=$('cfFont').value;cfg.vs=num($('cfVs').value,6,48,DEF.vs);cfg.aw=num($('cfAw').value,0.5,8,DEF.aw);cfg.ls=num($('cfLs').value,6,48,DEF.ls);cfg.ds=num($('cfDs').value,2,24,DEF.ds);cfg.gw=num($('cfGw').value,0,6,DEF.gw);cfg.lw=num($('cfLw').value,0.25,6,DEF.lw);cfg.co=$('cfCo').checked;cfg.sn=$('cfSn').checked;cfg.pc=$('cfPc').checked;cfg.pcs=num($('cfPcs').value,6,40,DEF.pcs);$('cfPcs').disabled=!cfg.pc;$('cfLs').disabled=!cfg.sn;cfg.cs=num($('cfCs').value,6,40,DEF.cs);$('cfCs').disabled=!cfg.co;
+function syncCfg(){$('cfFont').value=FONTS[cfg.font]?cfg.font:'Geist';$('cfVs').value=cfg.vs;$('cfAc').value=/^#[0-9a-f]{6}$/i.test(cfg.ac)?cfg.ac:(matchMedia('(prefers-color-scheme: dark)').matches&&document.documentElement.dataset.theme!=='light'?'#eceef0':'#0e0f10');$('cfAw').value=cfg.aw;$('cfLs').value=cfg.ls;$('cfDs').value=cfg.ds;$('cfGw').value=cfg.gw;$('cfFx').checked=!!cfg.fx;$('cfAc').disabled=!!cfg.fx;$('cfGc').disabled=!!cfg.fx;$('cfLw').value=cfg.lw;$('cfCo').checked=!!cfg.co;$('cfSn').checked=cfg.sn!==false;$('cfPc').checked=cfg.pc!==false;$('cfPcs').value=cfg.pcs;$('cfPcs').disabled=cfg.pc===false;$('cfLs').disabled=cfg.sn===false;$('cfCs').value=cfg.cs;$('cfCs').disabled=!cfg.co;$('cfGc').value=/^#[0-9a-f]{6}$/i.test(cfg.gc)?cfg.gc:(matchMedia('(prefers-color-scheme: dark)').matches&&document.documentElement.dataset.theme!=='light'?'#33363b':'#c9ccd1')}
+function readCfg(){cfg.font=$('cfFont').value;cfg.vs=num($('cfVs').value,6,48,DEF.vs);cfg.aw=num($('cfAw').value,0.5,8,DEF.aw);cfg.ls=num($('cfLs').value,6,48,DEF.ls);cfg.ds=num($('cfDs').value,2,24,DEF.ds);cfg.gw=num($('cfGw').value,0,6,DEF.gw);cfg.fx=$('cfFx').checked;$('cfAc').disabled=cfg.fx;$('cfGc').disabled=cfg.fx;cfg.lw=num($('cfLw').value,0.25,6,DEF.lw);cfg.co=$('cfCo').checked;cfg.sn=$('cfSn').checked;cfg.pc=$('cfPc').checked;cfg.pcs=num($('cfPcs').value,6,40,DEF.pcs);$('cfPcs').disabled=!cfg.pc;$('cfLs').disabled=!cfg.sn;cfg.cs=num($('cfCs').value,6,40,DEF.cs);$('cfCs').disabled=!cfg.co;
   try{localStorage.setItem('tau8cfg',JSON.stringify(cfg))}catch(e){};draw()}
-['cfFont','cfVs','cfAw','cfLs','cfDs','cfGw','cfSn','cfPc','cfPcs','cfCo','cfCs','cfLw'].forEach(id=>$(id).addEventListener('input',readCfg));
+['cfFont','cfVs','cfAw','cfLs','cfDs','cfGw','cfSn','cfPc','cfPcs','cfCo','cfCs','cfLw','cfFx'].forEach(id=>$(id).addEventListener('input',readCfg));
 $('cfAc').addEventListener('input',()=>{cfg.ac=$('cfAc').value;readCfg()});
 $('cfGc').addEventListener('input',()=>{cfg.gc=$('cfGc').value;readCfg()});
 $('cfReset').addEventListener('click',()=>{cfg={...DEF};try{localStorage.removeItem('tau8cfg')}catch(e){};syncCfg();draw()});
