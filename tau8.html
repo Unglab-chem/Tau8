@@ -49,6 +49,11 @@ input[type=text]{width:100%;min-height:44px;font-size:16px;padding:0 12px;border
 .warn::before{content:'!';position:absolute;left:12px;top:10px;width:18px;height:18px;border-radius:50%;background:light-dark(#d97706,#f59e0b);color:#fff;font-weight:700;font-size:12px;display:grid;place-items:center}
 @keyframes pop{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 .hw td{border-bottom:0}.wrow td{border-bottom:1px solid var(--line);padding-top:0}@media(max-width:600px){.stack .wrow td{padding-inline-start:0}}.wrow .warn{margin-top:0}
+.exp{margin-top:14px;border-top:1px solid var(--line);padding-top:14px}.exp h3{font-size:16px;margin:0 0 10px;font-weight:600}
+.expg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 14px}
+.exp select,.exp input[type=number]{width:100%;min-height:44px;font-size:16px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.exp .wu{display:flex;gap:6px}.exp .wu select{width:auto;flex:none}
+.exp .tg{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer;color:var(--ink);font-size:16px;margin:0}.exp .tg input{width:20px;height:20px;accent-color:#0d9488;margin:0}
 .hint{font-size:13px;color:var(--mute);margin:8px 0 0}
 .czg{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px 16px}
 .cz select,.cz input[type=number]{width:100%;min-height:44px;font-size:16px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
@@ -101,7 +106,16 @@ input[type=text]{width:100%;min-height:44px;font-size:16px;padding:0 12px;border
       <div class="card">
         <div class="fig" id="fig"><svg id="plot" role="img" aria-label="τ8 triangle plot"></svg></div>
         <p class="hint" style="margin:8px 0 0">Drag a label on the plot to move it. Double-click a label to put it back.</p>
-        <div class="row"><button id="copyimg">Copy plot image</button><span class="status" id="ist" style="margin:0"></span></div>
+        <div class="exp">
+          <h3>Image export</h3>
+          <div class="expg">
+            <div><label for="exW">Width</label><div class="wu"><input type="number" id="exW" min="1" max="100" step="0.5"><select id="exU" aria-label="Width unit"><option value="cm">cm</option><option value="in">in</option></select></div></div>
+            <div><label for="exD">Resolution</label><select id="exD"><option value="150">150 dpi</option><option value="300">300 dpi</option><option value="600">600 dpi</option><option value="1200">1200 dpi</option></select></div>
+            <div><label for="exT">Background</label><label class="tg"><input type="checkbox" id="exT"> <span>Transparent</span></label></div>
+          </div>
+          <p class="hint" id="exInfo"></p>
+          <div class="row"><button class="pri" id="saveimg">Save PNG</button><button class="pri" id="copyimg">Copy to clipboard</button><span class="status" id="ist" style="margin:0"></span></div>
+        </div>
         <div id="imgbox" hidden style="margin-top:12px"><p class="hint" style="margin:0 0 8px">Your browser blocked copying images directly. Right-click (or long-press) the image below and choose “Copy image” or “Save image”.</p><img id="imgout" alt="τ8 plot image" style="width:100%;border:1px solid var(--line);border-radius:8px;background:#fff"><div class="row"><button id="imgclose">Close</button></div></div>
       </div>
       <div class="card" style="margin-top:20px">
@@ -168,11 +182,11 @@ const WARN=[['octagon (OP-8)',-0.11,0.66],['heptagonal pyramid (HPY-8)',0.72,0.6
 const nearShapes=p=>WARN.filter(w=>Math.hypot(p.x-w[1],p.y-w[2])<=WR+1e-9).map(w=>w[0]);
 const warnText=n=>`Warning, the τ<sub>8</sub> value is close to an ideal ${esc(n.join(' or '))}, visual examination to rule out ${n.length>1?'these geometries':'this geometry'} is recommended`;
 const FONTS={'Geist':'Geist, Arial, sans-serif','Arial':'Arial, Helvetica, sans-serif','Helvetica':'Helvetica, Arial, sans-serif','Calibri':'Calibri, Carlito, Arial, sans-serif','Times New Roman':"'Times New Roman', Times, serif",'Georgia':'Georgia, serif','Courier New':"'Courier New', Courier, monospace"};
-const DEF={font:'Geist',vs:15,ac:'',aw:1.6,ls:14,ds:6,gn:10,gw:1,gc:'',co:true,cs:12,sn:true,pc:true,pcs:12,lw:1,fx:false};
+const DEF={font:'Arial',vs:15,ac:'',aw:1.6,ls:14,ds:6,gn:10,gw:1,gc:'',co:true,cs:12,sn:true,pc:true,pcs:12,lw:1,fx:false};
 let cfg={...DEF};try{Object.assign(cfg,JSON.parse(localStorage.getItem('tau8cfg')||'{}'))}catch(e){}
 cfg.gn=10;
 const num=(v,lo,hi,d)=>{v=+v;return isFinite(v)?Math.min(hi,Math.max(lo,v)):d};
-const ff=()=>FONTS[cfg.font]||FONTS.Geist;
+const ff=()=>FONTS[cfg.font]||FONTS.Arial;
 const grc=()=>/^#[0-9a-f]{6}$/i.test(cfg.gc)?cfg.gc:'var(--line)';
 const defDx=()=>0,defDy=()=>-(cfg.ds+7)-(cfg.sn!==false&&cfg.pc!==false?cfg.pcs+3:0);
 const FX=['#53EDA2','#9C3681','#EDB453'],FXR=FX.map(h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)));
@@ -228,7 +242,7 @@ function draw(){
       return `<text x="${cx+dx}" y="${cy+dy}"${live?'':' text-anchor="middle"'} fill="var(--ink)" font-family="${ff()}"${live?'':` data-i="${i}" style="cursor:move;touch-action:none;user-select:none"`}>${nm}${co}</text>`})()};
   g+=pts.map((p,i)=>mark(p,p.label,false,i)).join('');
   if(cur)g+=mark(cur,($('lab').value.trim()||'current')+' (not added)',true);
-  s.setAttribute('viewBox',`0 0 ${W} ${H}`);s.innerHTML=g;
+  s.setAttribute('viewBox',`0 0 ${W} ${H}`);s.innerHTML=g;if(typeof exInfo==='function')try{exInfo()}catch(e){}
   s.querySelectorAll('line[data-f]').forEach(l=>{const t=s.querySelector(`text[data-i="${l.dataset.f}"]`);if(!t){l.remove();return}
     const b=t.getBBox(),mx=b.x+b.width/2,my=b.y+b.height/2,px=+l.getAttribute('x1'),py=+l.getAttribute('y1'),vx=px-mx,vy=py-my;
     const k=Math.min((b.width/2+3)/Math.abs(vx||1e-9),(b.height/2+2)/Math.abs(vy||1e-9));
@@ -260,17 +274,42 @@ $('copy').addEventListener('click',()=>{if(!pts.length){$('cst').textContent='No
 $('copysvg').addEventListener('click',()=>{const s=$('plot').cloneNode(true),cs=getComputedStyle(document.body);
   let h=s.outerHTML.replace(/var\(--ink\)/g,cs.color).replace(/var\(--line\)/g,'#c9ccd1').replace(/var\(--mute\)/g,'#5d6168').replace(/var\(--acc\)/g,'#ff4f00');
   copy(h.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"'),'Copied the plot as SVG — paste into a text file saved as .svg, or into Illustrator/Inkscape.')});
+// ---- image export: size in cm/in at chosen dpi, aspect ratio locked to the plot ----
+let EX={w:8.5,u:'cm',d:600,t:false};try{Object.assign(EX,JSON.parse(localStorage.getItem('tau8exp')||'{}'))}catch(e){}
+const exPx=()=>{const sv=$('plot'),ar=sv.clientHeight/Math.max(1,sv.clientWidth),win=EX.u==='cm'?EX.w/2.54:EX.w,pw=Math.round(win*EX.d),ph=Math.round(pw*ar);return{pw,ph,win,hin:win*ar}};
+const exOk=()=>{const {pw,ph}=exPx();return !(pw>16000||ph>16000||pw*ph>2.4e8)};
+let exT=null,exTok=0;
+function exInfo(){const el=$('exInfo');if(!el)return true;clearTimeout(exT);const ok=exOk(),tok=++exTok;
+  if(!ok){el.textContent='Image too large for the browser — reduce the width or resolution.';el.style.color='var(--bad)';return false}
+  el.style.color='';if(!/MB/.test(el.textContent))el.textContent='PNG file size: calculating…';
+  exT=setTimeout(()=>{plotPng().then(b=>{if(tok===exTok)el.textContent='PNG file size: '+(b.size/1048576).toFixed(2)+' MB'}).catch(()=>{})},450);return true}
+function syncEx(){$('exW').value=EX.w;$('exU').value=EX.u;$('exD').value=String(EX.d);$('exT').checked=!!EX.t;exInfo()}
+function readEx(){EX.w=num($('exW').value,1,100,8.5);EX.u=$('exU').value==='in'?'in':'cm';EX.d=num($('exD').value,72,1200,600);EX.t=$('exT').checked;
+  try{localStorage.setItem('tau8exp',JSON.stringify(EX))}catch(e){};exInfo()}
+['exW','exD','exT'].forEach(id=>$(id).addEventListener('input',readEx));
+$('exU').addEventListener('change',()=>{const nu=$('exU').value==='in'?'in':'cm';if(nu!==EX.u){EX.w=nu==='in'?EX.w/2.54:EX.w*2.54;EX.u=nu;$('exW').value=+EX.w.toFixed(2)}
+  try{localStorage.setItem('tau8exp',JSON.stringify(EX))}catch(e){};exInfo()});
+// CRC32 + pHYs chunk so Word/PowerPoint/Illustrator read the chosen dpi
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return b=>{let c=0xFFFFFFFF;for(const x of b)c=t[(c^x)&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}})();
+async function withDpi(blob,dpi){const a=new Uint8Array(await blob.arrayBuffer()),ppm=Math.round(dpi/0.0254),ch=new Uint8Array(21),dv=new DataView(ch.buffer);
+  dv.setUint32(0,9);ch.set([112,72,89,115],4);dv.setUint32(8,ppm);dv.setUint32(12,ppm);ch[16]=1;dv.setUint32(17,CRC(ch.subarray(4,17)));
+  const out=new Uint8Array(a.length+21);out.set(a.subarray(0,33));out.set(ch,33);out.set(a.subarray(33),54);return new Blob([out],{type:'image/png'})}
 function plotPng(){return new Promise((res,rej)=>{
-  const sv=$('plot'),W=sv.clientWidth,H=sv.clientHeight,sc=3;
+  if(!exOk())return rej(new Error('too big'));
+  const sv=$('plot'),{pw,ph}=exPx();
   let h=sv.outerHTML.replace(/var\(--ink\)/g,'#0e0f10').replace(/var\(--line\)/g,'#c9ccd1').replace(/var\(--mute\)/g,'#5d6168').replace(/var\(--acc\)/g,'#ff4f00');
-  h=h.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'"').replace(/font-family="Geist, Arial, sans-serif"/g,'font-family="Arial, Helvetica, sans-serif"');
-  const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=W*sc;c.height=H*sc;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.scale(sc,sc);x.drawImage(im,0,0,W,H);c.toBlob(b=>b?res(b):rej(new Error('png')),'image/png')};
+  h=h.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" width="'+pw+'" height="'+ph+'"').replace(/font-family="Geist, Arial, sans-serif"/g,'font-family="Arial, Helvetica, sans-serif"');
+  const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=pw;c.height=ph;const x=c.getContext('2d');if(!EX.t){x.fillStyle='#fff';x.fillRect(0,0,pw,ph)}x.drawImage(im,0,0,pw,ph);
+    c.toBlob(b=>b?withDpi(b,EX.d).then(res,rej):rej(new Error('png')),'image/png')};
   im.onerror=rej;im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(h)})}
+$('saveimg').addEventListener('click',async()=>{try{const b=await plotPng(),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='tau8-plot.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
+  $('ist').textContent='Saved tau8-plot.png.'}catch(e){$('ist').textContent=e.message==='too big'?'Image too large — reduce width or resolution.':'Could not make the image in this browser.'}});
 $('copyimg').addEventListener('click',async()=>{
   const p=plotPng();
-  try{if(!window.ClipboardItem||!navigator.clipboard?.write)throw 0;await navigator.clipboard.write([new ClipboardItem({'image/png':p})]);$('ist').textContent='Plot copied — paste it into Word, PowerPoint or a chat.';$('imgbox').hidden=true}
-  catch(e){try{const b=await p;const u=URL.createObjectURL(b);$('imgout').src=u;$('imgbox').hidden=false;$('ist').textContent=''}catch(e2){$('ist').textContent='Could not make the image in this browser.'}}
+  try{if(!window.ClipboardItem||!navigator.clipboard?.write)throw 0;await navigator.clipboard.write([new ClipboardItem({'image/png':p})]);$('ist').textContent='Plot copied to clipboard — paste it into Word, PowerPoint or a chat.';$('imgbox').hidden=true}
+  catch(e){try{const b=await p;const u=URL.createObjectURL(b);$('imgout').src=u;$('imgbox').hidden=false;$('ist').textContent=''}catch(e2){$('ist').textContent=String(e2&&e2.message)==='too big'?'Image too large — reduce width or resolution.':'Could not make the image in this browser.'}}
 });
+syncEx();new ResizeObserver(exInfo).observe($('plot'));
 $('imgclose').addEventListener('click',()=>{$('imgbox').hidden=true});
 let drag=null;const sv0=$('plot');
 let lastTap={i:-1,t:0};
@@ -281,7 +320,7 @@ sv0.addEventListener('pointerdown',e=>{const t=e.target.closest('[data-i]');if(!
 sv0.addEventListener('pointermove',e=>{if(!drag)return;const p=pts[drag.i];p.dx=drag.dx0+e.clientX-drag.sx;p.dy=drag.dy0+e.clientY-drag.sy;draw()});
 const endDrag=()=>{if(drag){drag=null;save()}};sv0.addEventListener('pointerup',endDrag);sv0.addEventListener('pointercancel',endDrag);
 $('cfFont').innerHTML=Object.keys(FONTS).map(f=>`<option value="${esc(f)}">${esc(f)}</option>`).join('');
-function syncCfg(){$('cfFont').value=FONTS[cfg.font]?cfg.font:'Geist';$('cfVs').value=cfg.vs;$('cfAc').value=/^#[0-9a-f]{6}$/i.test(cfg.ac)?cfg.ac:(matchMedia('(prefers-color-scheme: dark)').matches&&document.documentElement.dataset.theme!=='light'?'#eceef0':'#0e0f10');$('cfAw').value=cfg.aw;$('cfLs').value=cfg.ls;$('cfDs').value=cfg.ds;$('cfGw').value=cfg.gw;$('cfFx').checked=!!cfg.fx;$('cfAc').disabled=!!cfg.fx;$('cfGc').disabled=!!cfg.fx;$('cfLw').value=cfg.lw;$('cfCo').checked=!!cfg.co;$('cfSn').checked=cfg.sn!==false;$('cfPc').checked=cfg.pc!==false;$('cfPcs').value=cfg.pcs;$('cfPcs').disabled=cfg.pc===false;$('cfLs').disabled=cfg.sn===false;$('cfCs').value=cfg.cs;$('cfCs').disabled=!cfg.co;$('cfGc').value=/^#[0-9a-f]{6}$/i.test(cfg.gc)?cfg.gc:(matchMedia('(prefers-color-scheme: dark)').matches&&document.documentElement.dataset.theme!=='light'?'#33363b':'#c9ccd1')}
+function syncCfg(){$('cfFont').value=FONTS[cfg.font]?cfg.font:'Arial';$('cfVs').value=cfg.vs;$('cfAc').value=/^#[0-9a-f]{6}$/i.test(cfg.ac)?cfg.ac:(matchMedia('(prefers-color-scheme: dark)').matches&&document.documentElement.dataset.theme!=='light'?'#eceef0':'#0e0f10');$('cfAw').value=cfg.aw;$('cfLs').value=cfg.ls;$('cfDs').value=cfg.ds;$('cfGw').value=cfg.gw;$('cfFx').checked=!!cfg.fx;$('cfAc').disabled=!!cfg.fx;$('cfGc').disabled=!!cfg.fx;$('cfLw').value=cfg.lw;$('cfCo').checked=!!cfg.co;$('cfSn').checked=cfg.sn!==false;$('cfPc').checked=cfg.pc!==false;$('cfPcs').value=cfg.pcs;$('cfPcs').disabled=cfg.pc===false;$('cfLs').disabled=cfg.sn===false;$('cfCs').value=cfg.cs;$('cfCs').disabled=!cfg.co;$('cfGc').value=/^#[0-9a-f]{6}$/i.test(cfg.gc)?cfg.gc:(matchMedia('(prefers-color-scheme: dark)').matches&&document.documentElement.dataset.theme!=='light'?'#33363b':'#c9ccd1')}
 function readCfg(){cfg.font=$('cfFont').value;cfg.vs=num($('cfVs').value,6,48,DEF.vs);cfg.aw=num($('cfAw').value,0.5,8,DEF.aw);cfg.ls=num($('cfLs').value,6,48,DEF.ls);cfg.ds=num($('cfDs').value,2,24,DEF.ds);cfg.gw=num($('cfGw').value,0,6,DEF.gw);cfg.fx=$('cfFx').checked;$('cfAc').disabled=cfg.fx;$('cfGc').disabled=cfg.fx;cfg.lw=num($('cfLw').value,0.25,6,DEF.lw);cfg.co=$('cfCo').checked;cfg.sn=$('cfSn').checked;cfg.pc=$('cfPc').checked;cfg.pcs=num($('cfPcs').value,6,40,DEF.pcs);$('cfPcs').disabled=!cfg.pc;$('cfLs').disabled=!cfg.sn;cfg.cs=num($('cfCs').value,6,40,DEF.cs);$('cfCs').disabled=!cfg.co;
   try{localStorage.setItem('tau8cfg',JSON.stringify(cfg))}catch(e){};draw()}
 ['cfFont','cfVs','cfAw','cfLs','cfDs','cfGw','cfSn','cfPc','cfPcs','cfCo','cfCs','cfLw','cfFx'].forEach(id=>$(id).addEventListener('input',readCfg));
